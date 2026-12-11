@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SecureVault – Distributed Encrypted Storage</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05070f;--panel:#0b1022;--panel2:#10172e;--line:#1b2442;--tx:#e6e9f5;--mut:#8089a8;--blue:#4d8dff;--vio:#8b6cff;--ok:#2ee6a6;--warn:#ffb84d;--bad:#ff5d73;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(900px 500px at 85% -10%,#1a1750 0,transparent 60%),radial-gradient(700px 400px at -10% 110%,#0a2250 0,transparent 60%),var(--bg);color:var(--tx);font:14px/1.5 Manrope,system-ui,sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px}
+#auth{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.hero{padding:56px;display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--line);background:linear-gradient(160deg,rgba(77,141,255,.08),rgba(139,108,255,.1))}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:.2px}
+.logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--blue),var(--vio));display:grid;place-items:center;box-shadow:0 0 24px rgba(100,110,255,.5)}
+.hero h1{font-size:44px;line-height:1.08;font-weight:800;letter-spacing:-1.2px;max-width:520px}
+.hero p{color:var(--mut);max-width:440px;margin-top:16px}
+.shards{display:flex;gap:8px;margin-top:32px;flex-wrap:wrap}
+.shard{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);animation:pulse 3s infinite}
+.shard:nth-child(2){animation-delay:.6s}.shard:nth-child(3){animation-delay:1.2s}.shard:nth-child(4){animation-delay:1.8s}
+@keyframes pulse{50%{border-color:var(--vio);box-shadow:0 0 18px rgba(139,108,255,.35)}}
+.form{display:grid;place-items:center;padding:32px}
+.form form{width:100%;max-width:380px;display:grid;gap:14px}
+.form h2{font-size:26px;letter-spacing:-.5px}
+label{display:grid;gap:6px;color:var(--mut);font-size:12.5px;font-weight:600}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px;width:100%;transition:border .2s,box-shadow .2s}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(77,141,255,.18);outline:none}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;transition:transform .15s,background .2s,border-color .2s}
+.btn:hover{border-color:var(--blue)}.btn:active{transform:scale(.97)}
+.btn.p{background:linear-gradient(135deg,var(--blue),var(--vio));border:0;color:#fff;box-shadow:0 6px 24px rgba(90,100,255,.35)}
+.btn.sm{padding:5px 10px;font-size:12.5px}.btn.d:hover{border-color:var(--bad);color:var(--bad)}
+a{color:var(--blue);cursor:pointer;text-decoration:none}
+#app{display:none;grid-template-columns:240px 1fr;min-height:100vh}
+nav{border-right:1px solid var(--line);background:rgba(8,12,26,.8);padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(10px)}
+nav .logo{padding:4px 10px 20px}
+nav a{color:var(--mut);padding:10px 12px;border-radius:10px;display:flex;gap:10px;align-items:center;font-weight:600;transition:.2s}
+nav a:hover{color:var(--tx);background:var(--panel)}
+nav a.on{color:#fff;background:linear-gradient(90deg,rgba(77,141,255,.22),rgba(139,108,255,.08));box-shadow:inset 2px 0 var(--blue)}
+.me{margin-top:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;gap:10px;align-items:center}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--vio),var(--blue));display:grid;place-items:center;font-weight:800}
+main{padding:28px 32px 60px;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+.top h2{font-size:26px;letter-spacing:-.6px}.top p{color:var(--mut)}
+.menu{display:none}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}.g2{grid-template-columns:1.6fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g22{grid-template-columns:1fr 1fr}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0;animation:in .45s both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.card h3{font-size:14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.k{color:var(--mut);font-size:12.5px;font-weight:600}.v{font-size:28px;font-weight:800;letter-spacing:-.8px}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:10px}
+.bar b{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--blue),var(--vio));transition:width 1s}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--ok);box-shadow:0 0 10px currentColor;color:var(--ok)}
+.dot.warn{background:var(--warn);color:var(--warn)}.dot.bad{background:var(--bad);color:var(--bad)}
+.tag{padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;border:1px solid}
+.tag.ok{color:var(--ok);border-color:rgba(46,230,166,.3);background:rgba(46,230,166,.08)}
+.tag.warn{color:var(--warn);border-color:rgba(255,184,77,.3);background:rgba(255,184,77,.08)}
+.tag.bad{color:var(--bad);border-color:rgba(255,93,115,.3);background:rgba(255,93,115,.08)}
+.tag.bl{color:var(--blue);border-color:rgba(77,141,255,.3);background:rgba(77,141,255,.08)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th{text-align:left;color:var(--mut);font-size:12px;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid rgba(27,36,66,.6)}
+tr:hover td{background:rgba(77,141,255,.04)}
+.tools{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}.tools input{flex:1;min-width:180px}.tools select{width:auto}
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:20px;text-align:center;color:var(--mut);margin-bottom:14px;transition:.2s;cursor:pointer}
+.drop.h{border-color:var(--vio);background:rgba(139,108,255,.08);color:var(--tx)}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(27,36,66,.6)}
+.row:last-child{border:0}
+.sw{width:42px;height:24px;border-radius:20px;background:var(--line);position:relative;cursor:pointer;border:0;flex:none;transition:.25s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.25s}
+.sw.on{background:linear-gradient(135deg,var(--blue),var(--vio))}.sw.on::after{left:21px}
+#toast{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:8px;z-index:50}
+.t{background:var(--panel2);border:1px solid var(--vio);border-radius:12px;padding:11px 16px;animation:in .3s both;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.ring{position:relative;width:140px;height:140px;margin:auto}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:800;font-size:22px}
+.flow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media(max-width:980px){.g4{grid-template-columns:1fr 1fr}.g2,.g3,.g22{grid-template-columns:1fr}}
+@media(max-width:820px){#auth{grid-template-columns:1fr}.hero{display:none}
+#app{grid-template-columns:1fr}
+nav{position:fixed;z-index:20;width:250px;transform:translateX(-100%);transition:transform .3s;top:0;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+nav.open{transform:none}.menu{display:inline-block}main{padding:18px 16px 60px}.top h2{font-size:22px}}
+@media(max-width:480px){.g4{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<section id="auth">
+ <div class="hero"><div class="logo"><i>🛡</i>SecureVault</div>
+  <div><h1>Your files, sharded and encrypted across every node you own.</h1>
+  <p>Zero-knowledge, client-side AES-256 encryption with replicated storage across independent machines. Keys never leave your device.</p>
+  <div class="shards mono"><div class="shard">node-fra-01</div><div class="shard">node-nyc-02</div><div class="shard">node-sgp-03</div><div class="shard">node-ldn-04</div></div></div>
+  <div class="k mono">SOC 2 Type II · ISO 27001 · AES-256-GCM</div></div>
+ <div class="form"><form id="af"></form></div>
+</section>
+<section id="app">
+ <nav id="nav"><div class="logo"><i>🛡</i>SecureVault</div>
+  <a href="#dashboard" data-p="dashboard">▦ Dashboard</a><a href="#files" data-p="files">▤ File manager</a><a href="#nodes" data-p="nodes">◉ Storage nodes</a><a href="#security" data-p="security">🔐 Encryption</a><a href="#sync" data-p="sync">⇄ Sync monitor</a><a href="#logs" data-p="logs">☰ Activity logs</a>
+  <div class="me"><div class="av">A</div><div style="flex:1;min-width:0"><b>Amine B.</b><div class="k">Administrator</div></div><a id="out" title="Sign out">⏻</a></div></nav>
+ <main id="main"></main>
+</section>
+<div id="toast"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const toast=m=>{const t=document.createElement("div");t.className="t";t.textContent=m;$("#toast").append(t);setTimeout(()=>t.remove(),2800)};
+let files=[
+{n:"Q3-financial-report.pdf",t:"Document",s:4.2,d:"2026-12-04",r:3,k:"v4"},
+{n:"customer-db-backup.sql.gz",t:"Archive",s:812,d:"2026-12-04",r:3,k:"v4"},
+{n:"architecture-diagram.png",t:"Image",s:2.8,d:"2026-12-03",r:3,k:"v4"},
+{n:"board-meeting.mp4",t:"Video",s:1480,d:"2026-12-01",r:2,k:"v3"},
+{n:"employee-contracts.zip",t:"Archive",s:96,d:"2026-11-29",r:3,k:"v3"},
+{n:"pentest-findings.docx",t:"Document",s:1.9,d:"2026-11-27",r:3,k:"v3"},
+{n:"brand-assets.fig",t:"Image",s:38,d:"2026-11-22",r:3,k:"v3"},
+{n:"prod-secrets.vault",t:"Document",s:0.2,d:"2026-11-20",r:3,k:"v3"},
+{n:"analytics-export.csv",t:"Document",s:27,d:"2026-11-15",r:2,k:"v2"}];
+let nodes=[
+{id:"node-fra-01",loc:"Frankfurt, DE",st:"online",cap:2000,used:1310,lat:12,up:99.99},
+{id:"node-nyc-02",loc:"New York, US",st:"online",cap:2000,used:1124,lat:84,up:99.97},
+{id:"node-sgp-03",loc:"Singapore, SG",st:"syncing",cap:1000,used:702,lat:171,up:99.92},
+{id:"node-ldn-04",loc:"London, UK",st:"online",cap:1000,used:388,lat:19,up:99.95},
+{id:"node-gru-05",loc:"São Paulo, BR",st:"offline",cap:500,used:211,lat:0,up:97.40}];
+let pending=[
+{op:"Replicate",f:"board-meeting.mp4",from:"node-fra-01",to:"node-gru-05",pr:"High",pc:64},
+{op:"Re-encrypt",f:"prod-secrets.vault",from:"node-nyc-02",to:"node-sgp-03",pr:"High",pc:31},
+{op:"Replicate",f:"analytics-export.csv",from:"node-ldn-04",to:"node-sgp-03",pr:"Normal",pc:88},
+{op:"Delete shard",f:"old-snapshot.tar",from:"node-fra-01",to:"node-nyc-02",pr:"Low",pc:12}];
+let conflicts=[
+{f:"pentest-findings.docx",a:"node-fra-01 · v3 · 10:42",b:"node-sgp-03 · v3 · 10:39"},
+{f:"brand-assets.fig",a:"node-nyc-02 · v3 · 09:15",b:"node-ldn-04 · v2 · 09:02"}];
+let logs=[
+["10:58","Login","amine@acme.io","info","Signed in from 41.111.x.x (Algiers)"],
+["10:52","Upload","Q3-financial-report.pdf","ok","Sharded into 6 pieces, 3 replicas"],
+["10:47","Sync","node-sgp-03","warn","Replication lag exceeded 150 ms"],
+["10:42","Conflict","pentest-findings.docx","bad","Divergent versions detected"],
+["10:30","Key rotation","Master key v4","ok","Rotated; 1,284 shards re-wrapped"],
+["10:12","Node","node-gru-05","bad","Heartbeat lost, marked offline"],
+["09:55","Download","architecture-diagram.png","info","Integrity verified (SHA-256)"],
+["09:31","Delete","old-snapshot.tar","warn","Removed from 3 nodes"],
+["09:05","Upload","customer-db-backup.sql.gz","ok","Sharded into 24 pieces, 3 replicas"],
+["08:44","Policy","MFA enforcement","info","Enabled for all admins"]];
+let sec={zk:true,mfa:true,auto:true,tls:true};
+const fs=m=>m>=1000?(m/1000).toFixed(2)+" TB":m>=1?m.toFixed(m<10?1:0)+" GB":Math.round(m*1024)+" MB";
+const tagC={online:"ok",syncing:"warn",offline:"bad"};
+const totC=()=>nodes.reduce((a,n)=>a+n.cap,0),totU=()=>nodes.reduce((a,n)=>a+n.used,0);
+// auth
+function authView(mode){const reg=mode==="register";
+$("#af").innerHTML=`<h2>${reg?"Create your vault":"Welcome back"}</h2><p class="k">${reg?"Set up an encrypted workspace in under a minute.":"Sign in to manage your encrypted storage."}</p>
+${reg?'<label>Full name<input required value="Amine B."></label>':""}
+<label>Email<input type="email" required value="amine@acme.io"></label>
+<label>Password<input type="password" required minlength="6" value="vault-demo-pass"></label>
+${reg?'<label>Confirm password<input type="password" required value="vault-demo-pass"></label>':'<div class="row" style="border:0;padding:0"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:auto" checked>Trust this device</label><a>Forgot password?</a></div>'}
+<button class="btn p">${reg?"Create account":"Sign in"}</button>
+<p class="k">${reg?"Already have an account?":"New to SecureVault?"} <a id="sw">${reg?"Sign in":"Create account"}</a></p>`;
+$("#sw").onclick=()=>{location.hash=reg?"login":"register"};
+$("#af").onsubmit=e=>{e.preventDefault();location.hash="dashboard"};}
+// charts
+function donut(p){const r=56,c=2*Math.PI*r;return `<div class="ring"><svg viewBox="0 0 140 140"><defs><linearGradient id="g" x1="0" x2="1"><stop stop-color="#4d8dff"/><stop offset="1" stop-color="#8b6cff"/></linearGradient></defs><circle cx="70" cy="70" r="${r}" fill="none" stroke="#1b2442" stroke-width="12"/><circle cx="70" cy="70" r="${r}" fill="none" stroke="url(#g)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 70 70)"><animate attributeName="stroke-dasharray" from="0 ${c}" to="${c*p/100} ${c}" dur="1.2s"/></circle></svg><span>${p}%<small class="k" style="display:block">used</small></span></div>`}
+function area(d,lab){const W=600,H=200,m=Math.max(...d)*1.15,x=i=>i*W/(d.length-1),y=v=>H-v/m*H;
+const pts=d.map((v,i)=>[x(i),y(v)]),ln=pts.map((p,i)=>(i?"L":"M")+p[0]+" "+p[1]).join(" ");
+return `<svg viewBox="0 0 ${W} ${H+24}" style="width:100%;height:auto"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6d7cff" stop-opacity=".45"/><stop offset="1" stop-color="#6d7cff" stop-opacity="0"/></linearGradient></defs>
+${[0,1,2,3].map(i=>`<line x1="0" x2="${W}" y1="${i*H/3}" y2="${i*H/3}" stroke="#1b2442"/>`).join("")}
+<path d="${ln} L${W} ${H} L0 ${H}Z" fill="url(#a)"/><path d="${ln}" fill="none" stroke="#7b8cff" stroke-width="2.5" stroke-dasharray="1400"><animate attributeName="stroke-dashoffset" from="1400" to="0" dur="1.4s"/></path>
+${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#05070f" stroke="#8b6cff" stroke-width="2"><title>${lab[i]}: ${d[i]} GB</title></circle>`).join("")}
+${lab.map((l,i)=>`<text x="${x(i)}" y="${H+18}" fill="#8089a8" font-size="11" text-anchor="${i?i==lab.length-1?"end":"middle":"start"}">${l}</text>`).join("")}</svg>`}
+const head=(t,s,x="")=>`<div class="top"><div style="display:flex;gap:12px;align-items:center"><button class="btn menu" id="mb">☰</button><div><h2>${t}</h2><p>${s}</p></div></div><div>${x}</div></div>`;
+const P={
+dashboard(){const T=totC(),U=totU(),pc=Math.round(U/T*100),on=nodes.filter(n=>n.st=="online").length;
+return head("Dashboard","Overview of your distributed vault",`<span class="tag ok"><span class="dot"></span>All shards verified</span>`)+`
+<div class="grid g4">
+<div class="card"><div class="k">Total capacity</div><div class="v">${fs(T)}</div><div class="k">across ${nodes.length} nodes</div></div>
+<div class="card"><div class="k">Encrypted data</div><div class="v">${fs(U)}</div><div class="bar"><b style="width:${pc}%"></b></div></div>
+<div class="card"><div class="k">Files stored</div><div class="v">${(12840+files.length).toLocaleString()}</div><div class="k">+148 this week</div></div>
+<div class="card"><div class="k">Nodes online</div><div class="v">${on}/${nodes.length}</div><div class="k" style="color:var(--warn)">1 offline · 1 syncing</div></div></div>
+<div class="grid g2" style="margin-top:16px">
+<div class="card"><h3>Storage growth <span class="k">Last 8 weeks</span></h3>${area([2.1,2.6,2.9,3.3,3.5,3.9,4.2,+(U/1000).toFixed(1)],["W1","W2","W3","W4","W5","W6","W7","Now"])}</div>
+<div class="card"><h3>Storage usage</h3>${donut(pc)}<p class="k" style="text-align:center;margin-top:10px">${fs(U)} of ${fs(T)}</p></div></div>
+<div class="grid g22" style="margin-top:16px">
+<div class="card"><h3>Usage by file type</h3>${[["Archives",48,"#4d8dff"],["Video",27,"#8b6cff"],["Documents",15,"#2ee6a6"],["Images",10,"#ffb84d"]].map(a=>`<div style="margin-bottom:12px"><div class="row" style="padding:0;border:0"><span>${a[0]}</span><b>${a[1]}%</b></div><div class="bar"><b style="width:${a[1]}%;background:${a[2]}"></b></div></div>`).join("")}</div>
+<div class="card"><h3>Recent activity <a href="#logs" class="k">View all</a></h3>${logs.slice(0,5).map(l=>`<div class="row"><div><b>${l[1]}</b> <span class="k">${l[2]}</span></div><span class="k mono">${l[0]}</span></div>`).join("")}</div></div>`},
+files(){return head("File manager","Every file is encrypted before it leaves your device",`<button class="btn p" id="up">＋ Upload files</button>`)+`
+<div class="drop" id="drop">Drag and drop files here, or click to browse<input type="file" id="fi" multiple hidden></div>
+<div class="tools"><input id="q" placeholder="Search files…" aria-label="Search files"><select id="ft"><option>All types</option><option>Document</option><option>Archive</option><option>Image</option><option>Video</option></select><select id="so"><option value="d">Newest first</option><option value="s">Largest first</option><option value="n">Name A–Z</option></select></div>
+<div class="card"><div class="tw"><table><thead><tr><th>Name</th><th>Type</th><th>Size</th><th>Replicas</th><th>Key</th><th>Modified</th><th></th></tr></thead><tbody id="fb"></tbody></table></div></div>`},
+nodes(){return head("Storage nodes","Machines participating in your cluster",`<button class="btn p" id="an">＋ Add node</button>`)+`<div class="grid g3">${nodes.map((n,i)=>{const p=Math.round(n.used/n.cap*100);return `<div class="card" style="animation-delay:${i*60}ms"><h3><span class="mono"><span class="dot ${n.st=="online"?"":n.st=="syncing"?"warn":"bad"}"></span>${n.id}</span><span class="tag ${tagC[n.st]}">${n.st}</span></h3><div class="k">${n.loc}</div><div class="row" style="border:0;margin-top:8px"><b>${fs(n.used)}</b><span class="k">of ${fs(n.cap)}</span></div><div class="bar"><b style="width:${p}%;${p>80?"background:var(--warn)":""}"></b></div><div class="row" style="border:0;padding-bottom:0"><span class="k">Latency</span><b>${n.st=="offline"?"—":n.lat+" ms"}</b></div><div class="row" style="border:0;padding:0"><span class="k">Uptime (30d)</span><b>${n.up}%</b></div><div style="margin-top:12px;display:flex;gap:8px"><button class="btn sm" data-ping="${n.id}">Run health check</button></div></div>`}).join("")}</div>`},
+security(){const it=[["zk","Zero-knowledge encryption","Files are encrypted on your device. Servers never see keys."],["mfa","Require two-factor authentication","Enforced for all administrators and members."],["auto","Automatic key rotation","Master key rotates every 30 days."],["tls","Mutual TLS between nodes","Nodes authenticate each other with certificates."]];
+return head("Encryption & security","Cryptographic posture of your vault",`<button class="btn p" id="rk">Rotate master key</button>`)+`
+<div class="grid g3"><div class="card"><div class="k">Security score</div><div class="v" style="color:var(--ok)">96/100</div><div class="k">1 recommendation</div></div>
+<div class="card"><div class="k">Cipher</div><div class="v" style="font-size:22px">AES-256-GCM</div><div class="k">Key wrapping: RSA-4096 · KDF: Argon2id</div></div>
+<div class="card"><div class="k">Encrypted shards</div><div class="v">100%</div><div class="k">38,412 of 38,412 verified</div></div></div>
+<div class="grid g2" style="margin-top:16px"><div class="card"><h3>Protection settings</h3>${it.map(a=>`<div class="row"><div><b>${a[1]}</b><div class="k">${a[2]}</div></div><button class="sw ${sec[a[0]]?"on":""}" data-sw="${a[0]}" aria-label="${a[1]}"></button></div>`).join("")}</div>
+<div class="card"><h3>Key management</h3><div class="row"><span class="k">Active key</span><span class="mono">sv-key-v4</span></div><div class="row"><span class="k">Fingerprint</span><span class="mono">9F:3A:C1:7E:…:B2</span></div><div class="row"><span class="k">Last rotated</span><b>Dec 4, 2026</b></div><div class="row"><span class="k">Next rotation</span><b>Jan 3, 2027</b></div><div class="row"><span class="k">Hardware module</span><span class="tag ok">HSM backed</span></div><div class="row"><span class="k">Recommendation</span><span class="tag warn">Retire key v2</span></div></div></div>`},
+sync(){const m=nodes.slice(0,5);const pos=[[300,40],[520,120],[450,250],[150,250],[80,120]];
+const svg=`<svg viewBox="0 0 600 290" style="width:100%;height:auto">${pos.map((a,i)=>pos.slice(i+1).map(b=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#2a3566" stroke-dasharray="4 5"/>`).join("")).join("")}
+<circle r="4" fill="#8b6cff"><animateMotion dur="3s" repeatCount="indefinite" path="M300 40 L520 120"/></circle><circle r="4" fill="#4d8dff"><animateMotion dur="4s" repeatCount="indefinite" path="M450 250 L150 250"/></circle><circle r="4" fill="#8b6cff"><animateMotion dur="3.5s" repeatCount="indefinite" path="M80 120 L300 40"/></circle>
+${m.map((n,i)=>{const c=n.st=="online"?"#2ee6a6":n.st=="syncing"?"#ffb84d":"#ff5d73";return `<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="22" fill="#0b1022" stroke="${c}" stroke-width="2.5"/><text x="${pos[i][0]}" y="${pos[i][1]+4}" fill="#e6e9f5" font-size="11" text-anchor="middle" font-weight="700">${n.id.slice(5,8).toUpperCase()}</text>`}).join("")}</svg>`;
+return head("Synchronization monitor","Replication between nodes in real time",`<span class="tag warn">${pending.length} pending</span> <span class="tag bad">${conflicts.length} conflicts</span>`)+`
+<div class="grid g2"><div class="card"><h3>Cluster topology <span class="k">Live</span></h3>${svg}</div>
+<div class="card"><h3>Replication health</h3>${[["Consistency",98],["Replication factor met",91],["Shards in sync",96]].map(a=>`<div style="margin-bottom:14px"><div class="row" style="padding:0;border:0"><span>${a[0]}</span><b>${a[1]}%</b></div><div class="bar"><b style="width:${a[1]}%"></b></div></div>`).join("")}<div class="k">Avg. replication lag <b style="color:var(--tx)">42 ms</b></div></div></div>
+<div class="card" style="margin-top:16px"><h3>Pending operations</h3><div class="tw"><table><thead><tr><th>Operation</th><th>File</th><th>Route</th><th>Priority</th><th style="width:150px">Progress</th></tr></thead><tbody>${pending.map(p=>`<tr><td>${p.op}</td><td>${p.f}</td><td class="mono">${p.from.slice(5)} → ${p.to.slice(5)}</td><td><span class="tag ${p.pr=="High"?"bad":p.pr=="Normal"?"bl":"ok"}">${p.pr}</span></td><td><div class="bar" style="margin:0"><b style="width:${p.pc}%"></b></div></td></tr>`).join("")}</tbody></table></div></div>
+<div class="card" style="margin-top:16px"><h3>Conflicts needing review</h3>${conflicts.length?conflicts.map((c,i)=>`<div class="row" style="flex-wrap:wrap"><div><b>${c.f}</b><div class="k mono">${c.a} ⇄ ${c.b}</div></div><div class="flow"><button class="btn sm" data-cf="${i}" data-w="A">Keep first</button><button class="btn sm" data-cf="${i}" data-w="B">Keep second</button></div></div>`).join(""):'<p class="k">No conflicts. All nodes agree on every file version.</p>'}</div>`},
+logs(){return head("Activity logs","Audit trail of system operations",`<button class="btn" id="ex">Export CSV</button>`)+`<div class="tools"><input id="lq" placeholder="Search logs…" aria-label="Search logs"><select id="ls"><option>All levels</option><option>ok</option><option>info</option><option>warn</option><option>bad</option></select></div><div class="card"><div class="tw"><table><thead><tr><th>Time</th><th>Event</th><th>Target</th><th>Level</th><th>Details</th></tr></thead><tbody id="lb"></tbody></table></div></div>`}};
+const lv={ok:"Success",info:"Info",warn:"Warning",bad:"Critical"},lc={ok:"ok",info:"bl",warn:"warn",bad:"bad"};
+const ico={Document:"📄",Archive:"🗜",Image:"🖼",Video:"🎞"};
+function drawFiles(){const q=$("#q").value.toLowerCase(),t=$("#ft").value,s=$("#so").value;
+let a=files.filter(f=>f.n.toLowerCase().includes(q)&&(t=="All types"||f.t==t));
+a.sort((x,y)=>s=="s"?y.s-x.s:s=="n"?x.n.localeCompare(y.n):y.d.localeCompare(x.d));
+$("#fb").innerHTML=a.length?a.map(f=>`<tr><td>${ico[f.t]} <b>${f.n}</b></td><td>${f.t}</td><td>${fs(f.s)}</td><td><span class="tag ${f.r==3?"ok":"warn"}">${f.r}/3</span></td><td class="mono">${f.k}</td><td>${f.d}</td><td style="white-space:nowrap"><button class="btn sm" data-dl="${f.n}">Download</button> <button class="btn sm d" data-rm="${f.n}">Delete</button></td></tr>`).join(""):`<tr><td colspan="7" class="k" style="text-align:center;padding:30px">No files match. Clear the filters or upload a file.</td></tr>`}
+function drawLogs(){const q=$("#lq").value.toLowerCase(),l=$("#ls").value;
+$("#lb").innerHTML=logs.filter(r=>r.join(" ").toLowerCase().includes(q)&&(l=="All levels"||r[3]==l)).map(r=>`<tr><td class="mono">${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td><span class="tag ${lc[r[3]]}">${lv[r[3]]}</span></td><td class="k">${r[4]}</td></tr>`).join("")}
+function addLog(e,t,l,d){const n=new Date();logs.unshift([n.toTimeString().slice(0,5),e,t,l,d])}
+function upload(list){[...list].forEach(f=>{const g=f.size/1073741824;const o={n:f.name,t:/\.(png|jpg|jpeg|gif|fig|svg)$/i.test(f.name)?"Image":/\.(mp4|mov)$/i.test(f.name)?"Video":/\.(zip|gz|tar|sql)$/i.test(f.name)?"Archive":"Document",s:Math.max(g,.01),d:new Date().toISOString().slice(0,10),r:3,k:"v4"};
+toast("Encrypting "+f.name+"…");setTimeout(()=>{files.unshift(o);addLog("Upload",f.name,"ok","Sharded and replicated to 3 nodes");if(location.hash=="#files")drawFiles();toast("Uploaded "+f.name)},1100)})}
+function bind(){const m=$("#main");
+const mb=$("#mb");if(mb)mb.onclick=()=>$("#nav").classList.toggle("open");
+if($("#fb")){drawFiles();["#q","#ft","#so"].forEach(s=>$(s).oninput=drawFiles);
+$("#up").onclick=()=>$("#fi").click();$("#drop").onclick=()=>$("#fi").click();$("#fi").onclick=e=>e.stopPropagation();$("#fi").onchange=e=>upload(e.target.files);
+const d=$("#drop");d.ondragover=e=>{e.preventDefault();d.classList.add("h")};d.ondragleave=()=>d.classList.remove("h");d.ondrop=e=>{e.preventDefault();d.classList.remove("h");upload(e.dataTransfer.files)};
+$("#fb").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+if(b.dataset.dl){toast("Downloading and decrypting "+b.dataset.dl);addLog("Download",b.dataset.dl,"info","Integrity verified (SHA-256)")}
+if(b.dataset.rm){if(b.dataset.c){files=files.filter(f=>f.n!=b.dataset.rm);addLog("Delete",b.dataset.rm,"warn","Removed from all nodes");drawFiles();toast("Deleted "+b.dataset.rm)}else{b.dataset.c=1;b.textContent="Confirm?";setTimeout(()=>{b.textContent="Delete";delete b.dataset.c},2500)}}}}
+if($("#lb")){drawLogs();$("#lq").oninput=drawLogs;$("#ls").oninput=drawLogs;$("#ex").onclick=()=>toast("Exported "+logs.length+" log entries")}
+m.querySelectorAll("[data-sw]").forEach(b=>b.onclick=()=>{sec[b.dataset.sw]=!sec[b.dataset.sw];b.classList.toggle("on");toast("Setting updated")});
+m.querySelectorAll("[data-ping]").forEach(b=>b.onclick=()=>{const n=nodes.find(x=>x.id==b.dataset.ping);toast(n.st=="offline"?n.id+" is unreachable. Check power and network.":n.id+" healthy · "+n.lat+" ms")});
+m.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{const c=conflicts.splice(b.dataset.cf,1)[0];addLog("Conflict",c.f,"ok","Resolved manually");toast("Resolved "+c.f);route()});
+if($("#rk"))$("#rk").onclick=()=>toast("Key rotation started. Re-wrapping shards…");
+if($("#an"))$("#an").onclick=()=>toast("Copy the join token from Settings to add a node")}
+function route(){const h=location.hash.slice(1)||"login",ok=P[h];
+if(h=="login"||h=="register"){$("#auth").style.display="grid";$("#app").style.display="none";authView(h);return}
+$("#auth").style.display="none";$("#app").style.display="grid";const p=ok?h:"dashboard";
+document.querySelectorAll("nav a[data-p]").forEach(a=>a.classList.toggle("on",a.dataset.p==p));
+$("#nav").classList.remove("open");$("#main").innerHTML=P[p]();bind();scrollTo(0,0)}
+$("#out").onclick=()=>{location.hash="login"};
+addEventListener("hashchange",route);route();
+</script></body></html>
